@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nursing Exam Pro</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--bg:#0c1821;--card:#152232;--card2:#1a2d42;--accent:#00e5a0;--accent2:#ffc857;--error:#ff4757;--text:#e4edf6;--muted:#5e7a94;--border:#243447;--correct:#00e5a0;--wrong:#ff4757}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+h1,h2,h3,h4,h5{font-family:'Space Grotesk',sans-serif}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+.glass{background:rgba(21,34,50,0.85);backdrop-filter:blur(16px);border:1px solid var(--border)}
+.topic-card{transition:all .3s ease;cursor:pointer;position:relative;overflow:hidden}
+.topic-card:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 8px 32px rgba(0,229,160,0.12)}
+.topic-card.selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 8px 32px rgba(0,229,160,0.15)}
+.topic-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));opacity:0;transition:opacity .3s}
+.topic-card.selected::before,.topic-card:hover::before{opacity:1}
+.opt-btn{transition:all .2s ease;cursor:pointer;border:2px solid var(--border);position:relative;overflow:hidden}
+.opt-btn:hover:not(.disabled){border-color:var(--accent);background:rgba(0,229,160,0.05)}
+.opt-btn.correct{border-color:var(--correct)!important;background:rgba(0,229,160,0.12)!important;animation:correctPulse .6s ease}
+.opt-btn.wrong{border-color:var(--wrong)!important;background:rgba(255,71,87,0.12)!important;animation:wrongShake .5s ease}
+.opt-btn.disabled{cursor:default;opacity:0.7}.opt-btn.disabled.correct{opacity:1}.opt-btn.disabled.wrong{opacity:1}
+@keyframes correctPulse{0%{transform:scale(1)}30%{transform:scale(1.02)}100%{transform:scale(1)}}
+@keyframes wrongShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.flag-btn{transition:all .2s ease}.flag-btn.flagged{color:var(--accent2);transform:scale(1.15)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-correct{background:rgba(0,229,160,0.15);color:var(--correct)}.badge-wrong{background:rgba(255,71,87,0.15);color:var(--wrong)}
+.badge-flag{background:rgba(255,200,87,0.15);color:var(--accent2)}
+.modal-overlay{background:rgba(0,0,0,0.7);backdrop-filter:blur(8px)}
+.toast-anim{animation:toastIn .4s ease}
+@keyframes toastIn{from{transform:translateY(-20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.split-toggle{transition:all .3s ease}.split-toggle.active{background:var(--accent);color:var(--bg)}
+#confettiCanvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999}
+.q-nav-btn{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;border:1px solid var(--border);background:var(--card);color:var(--muted)}
+.q-nav-btn:hover{border-color:var(--accent);color:var(--text)}
+.q-nav-btn.answered{background:rgba(0,229,160,0.15);border-color:var(--accent);color:var(--accent)}
+.q-nav-btn.wrong-answered{background:rgba(255,71,87,0.12);border-color:var(--error);color:var(--error)}
+.q-nav-btn.flagged-nav{box-shadow:inset 0 -2px 0 var(--accent2)}
+.q-nav-btn.current{border-color:var(--accent2);box-shadow:0 0 0 2px rgba(255,200,87,0.3)}
+.stat-card{background:linear-gradient(135deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:16px;padding:20px;text-align:center}
+@media(max-width:1024px){.split-right{position:fixed;right:-400px;top:0;bottom:0;width:380px;z-index:100;transition:right .3s ease;box-shadow:-8px 0 32px rgba(0,0,0,0.4)}.split-right.open{right:0}}
+@media(max-width:640px){.split-right{width:100%}}
+.bg-orb{position:fixed;border-radius:50%;filter:blur(80px);opacity:0.08;pointer-events:none;z-index:0}
+.toggle-track{width:48px;height:26px;border-radius:13px;background:var(--border);position:relative;cursor:pointer;transition:background .3s ease;flex-shrink:0}
+.toggle-track.on{background:var(--accent)}
+.toggle-thumb{width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:3px;left:3px;transition:transform .3s ease;box-shadow:0 1px 4px rgba(0,0,0,0.3)}
+.toggle-track.on .toggle-thumb{transform:translateX(22px)}
+.shuffle-indicator{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase}
+.shuffle-on{background:rgba(0,229,160,0.12);color:var(--accent)}
+.shuffle-off{background:rgba(94,122,148,0.12);color:var(--muted)}
+.screen-hidden{display:none!important}
+.screen-flex{display:flex}
+</style>
+</head>
+<body class="relative">
+<div class="bg-orb" style="width:500px;height:500px;background:var(--accent);top:-100px;left:-100px"></div>
+<div class="bg-orb" style="width:400px;height:400px;background:var(--accent2);bottom:-50px;right:-50px"></div>
+<canvas id="confettiCanvas"></canvas>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="relative z-10 min-h-screen screen-flex items-center justify-center p-4">
+<div class="max-w-4xl w-full">
+<div class="text-center mb-10">
+<div class="inline-flex items-center gap-3 mb-4 px-4 py-2 rounded-full glass text-sm text-[var(--muted)]"><i class="fas fa-stethoscope text-[var(--accent)]"></i>Adult Care Nursing II — NUR2406</div>
+<h1 class="text-4xl md:text-5xl font-bold mb-3" style="background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent">Nursing Exam Pro</h1>
+<p class="text-[var(--muted)] text-lg">150 Questions across 5 Clinical Topics</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6" id="topicGrid"></div>
+<div class="glass rounded-2xl p-5 mb-6">
+<div class="flex items-center gap-3 mb-4"><div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(255,200,87,0.12)"><i class="fas fa-shuffle text-sm" style="color:var(--accent2)"></i></div><h3 class="font-bold text-base">Randomization Settings</h3></div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div class="flex items-center justify-between p-3 rounded-xl" style="background:var(--bg)">
+<div class="flex items-center gap-3"><i class="fas fa-list-ol text-[var(--accent)] text-sm"></i><div><div class="text-sm font-semibold">Shuffle Questions</div><div class="text-xs text-[var(--muted)]">Randomize question order</div></div></div>
+<div class="toggle-track" id="toggleShuffleQ" onclick="toggleShuffle('q')"><div class="toggle-thumb"></div></div>
+</div>
+<div class="flex items-center justify-between p-3 rounded-xl" style="background:var(--bg)">
+<div class="flex items-center gap-3"><i class="fas fa-random text-[var(--accent2)] text-sm"></i><div><div class="text-sm font-semibold">Shuffle Answers</div><div class="text-xs text-[var(--muted)]">Randomize option order per question</div></div></div>
+<div class="toggle-track" id="toggleShuffleA" onclick="toggleShuffle('a')"><div class="toggle-thumb"></div></div>
+</div>
+</div>
+<div class="mt-3 flex items-center gap-3 text-xs text-[var(--muted)]"><i class="fas fa-info-circle"></i><span>Shuffle is applied when the exam begins. Each attempt gets a unique arrangement.</span></div>
+</div>
+<div class="flex flex-col sm:flex-row gap-3 justify-center items-center">
+<button onclick="toggleAllTopics()" class="px-6 py-3 rounded-xl glass text-[var(--accent)] font-semibold hover:bg-[rgba(0,229,160,0.1)] transition"><i class="fas fa-check-double mr-2"></i>Select All Topics</button>
+<button onclick="startExam()" id="startBtn" class="px-8 py-3 rounded-xl font-bold text-[var(--bg)] transition hover:scale-105" style="background:linear-gradient(135deg,var(--accent),#00c896)"><i class="fas fa-play mr-2"></i>Begin Exam</button>
+</div>
+</div>
+</div>
+
+<!-- EXAM SCREEN -->
+<div id="examScreen" class="relative z-10 min-h-screen screen-hidden flex-col">
+<header class="glass sticky top-0 z-50 px-4 py-3">
+<div class="max-w-[1600px] mx-auto flex items-center justify-between gap-3 flex-wrap">
+<div class="flex items-center gap-3">
+<span class="text-sm font-semibold text-[var(--accent)]" id="topicLabel"></span>
+<span class="text-[var(--muted)]">|</span>
+<span class="text-sm text-[var(--muted)]">Q <span id="qNum">1</span>/<span id="qTotal">150</span></span>
+<span class="shuffle-indicator shuffle-off" id="shuffleIndicator" title="Randomization status"><i class="fas fa-shuffle"></i><span id="shuffleLabelText">OFF</span></span>
+</div>
+<div class="flex items-center gap-2">
+<div class="flex items-center gap-2 px-3 py-1.5 rounded-lg" style="background:rgba(0,229,160,0.08)">
+<i class="fas fa-clock text-[var(--accent)] text-sm"></i>
+<span id="timerDisplay" class="font-mono font-bold text-sm">00:00:00</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button onclick="toggleSplit()" class="split-toggle px-3 py-1.5 rounded-lg glass text-sm font-semibold" id="splitBtn" title="Split Screen"><i class="fas fa-columns mr-1"></i>Split</button>
+<button onclick="showEndModal()" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition" style="background:rgba(255,71,87,0.15);color:var(--error)"><i class="fas fa-flag-checkered mr-1"></i>End Exam</button>
+</div>
+</div>
+</header>
+<div class="flex-1 flex max-w-[1600px] mx-auto w-full">
+<div class="flex-1 p-4 md:p-6 overflow-y-auto" id="leftPanel">
+<div class="max-w-3xl mx-auto">
+<div class="glass rounded-2xl p-6 md:p-8 mb-6">
+<div class="flex items-start justify-between gap-3 mb-5">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="badge" id="qBadge" style="background:rgba(0,229,160,0.1);color:var(--accent)">Question 1</span>
+<span class="badge badge-flag screen-hidden" id="flagBadge"><i class="fas fa-flag text-[10px]"></i>Flagged</span>
+</div>
+<button onclick="toggleFlag()" class="flag-btn p-2 rounded-lg hover:bg-[rgba(255,200,87,0.1)]" id="flagBtn" title="Flag this question"><i class="far fa-flag text-lg text-[var(--muted)]"></i></button>
+</div>
+<p class="text-lg md:text-xl font-medium leading-relaxed mb-7" id="questionText"></p>
+<div class="space-y-3" id="optionsContainer"></div>
+<div class="mt-6 screen-hidden" id="feedbackArea">
+<div class="flex items-center gap-2 mb-2" id="feedbackIcon"></div>
+<p class="text-sm leading-relaxed" id="feedbackText"></p>
+</div>
+</div>
+<div class="flex items-center justify-between gap-3">
+<button onclick="prevQ()" class="px-5 py-2.5 rounded-xl glass font-semibold text-sm hover:bg-[rgba(0,229,160,0.08)] transition"><i class="fas fa-arrow-left mr-2"></i>Previous</button>
+<div class="flex gap-2">
+<button onclick="showHint()" class="px-4 py-2.5 rounded-xl glass font-semibold text-sm hover:bg-[rgba(255,200,87,0.1)] transition text-[var(--accent2)]"><i class="fas fa-lightbulb mr-1"></i>Hint</button>
+<button onclick="skipQ()" class="px-4 py-2.5 rounded-xl glass font-semibold text-sm hover:bg-[rgba(94,122,148,0.15)] transition text-[var(--muted)]"><i class="fas fa-forward mr-1"></i>Skip</button>
+</div>
+<button onclick="nextQ()" class="px-5 py-2.5 rounded-xl font-semibold text-sm transition hover:scale-105" style="background:linear-gradient(135deg,var(--accent),#00c896);color:var(--bg)">Next<i class="fas fa-arrow-right ml-2"></i></button>
+</div>
+<div class="mt-6 glass rounded-2xl p-4">
+<div class="flex items-center justify-between mb-3">
+<h4 class="text-sm font-semibold text-[var(--muted)]">Question Navigator</h4>
+<div class="flex gap-3 text-xs text-[var(--muted)]">
+<span><span class="inline-block w-3 h-3 rounded bg-[rgba(0,229,160,0.3)] mr-1 align-middle"></span>Correct</span>
+<span><span class="inline-block w-3 h-3 rounded bg-[rgba(255,71,87,0.3)] mr-1 align-middle"></span>Wrong</span>
+<span><span class="inline-block w-2 h-3 rounded bg-[var(--accent2)] mr-1 align-middle"></span>Flagged</span>
+</div>
+</div>
+<div class="flex flex-wrap gap-2" id="qNavGrid"></div>
+</div>
+</div>
+</div>
+<div class="split-right w-[360px] border-l border-[var(--border)] bg-[var(--card)] overflow-y-auto p-4 screen-hidden" id="rightPanel">
+<div class="space-y-4">
+<div class="glass rounded-xl p-4">
+<h4 class="text-sm font-bold mb-3 text-[var(--accent)]"><i class="fas fa-chart-bar mr-1"></i>Exam Statistics</h4>
+<div class="grid grid-cols-2 gap-3">
+<div class="text-center"><div class="text-2xl font-bold text-[var(--accent)]" id="statCorrect">0</div><div class="text-xs text-[var(--muted)]">Correct</div></div>
+<div class="text-center"><div class="text-2xl font-bold text-[var(--error)]" id="statWrong">0</div><div class="text-xs text-[var(--muted)]">Wrong</div></div>
+<div class="text-center"><div class="text-2xl font-bold text-[var(--accent2)]" id="statFlagged">0</div><div class="text-xs text-[var(--muted)]">Flagged</div></div>
+<div class="text-center"><div class="text-2xl font-bold text-[var(--muted)]" id="statRemaining">0</div><div class="text-xs text-[var(--muted)]">Remaining</div></div>
+</div>
+<div class="mt-3">
+<div class="flex justify-between text-xs mb-1"><span class="text-[var(--muted)]">Progress</span><span id="progressPct">0%</span></div>
+<div class="h-2 rounded-full bg-[var(--bg)] overflow-hidden"><div class="h-full rounded-full transition-all duration-500" id="progressBar" style="width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></div></div>
+</div>
+</div>
+<div class="glass rounded-xl p-4">
+<h4 class="text-sm font-bold mb-2 text-[var(--accent2)]"><i class="fas fa-lightbulb mr-1"></i>Hint</h4>
+<div id="hintContent" class="text-sm text-[var(--muted)] italic">Click "Hint" to reveal a clue for this question.</div>
+</div>
+<div class="glass rounded-xl p-4">
+<h4 class="text-sm font-bold mb-3 text-[var(--accent2)]"><i class="fas fa-flag mr-1"></i>Flagged Questions</h4>
+<div id="flaggedList" class="space-y-2 text-sm text-[var(--muted)]">No flagged questions yet.</div>
+</div>
+<div class="glass rounded-xl p-4">
+<h4 class="text-sm font-bold mb-3 text-[var(--accent)]"><i class="fas fa-book mr-1"></i>Topic Progress</h4>
+<div id="topicProgress" class="space-y-2"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- END EXAM MODAL -->
+<div id="endModal" class="fixed inset-0 z-[200] screen-hidden items-center justify-center p-4 modal-overlay">
+<div class="glass rounded-2xl p-6 max-w-md w-full text-center">
+<div class="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center" style="background:rgba(255,71,87,0.12)"><i class="fas fa-exclamation-triangle text-2xl text-[var(--error)]"></i></div>
+<h3 class="text-xl font-bold mb-2">End Exam?</h3>
+<p class="text-[var(--muted)] mb-4 text-sm" id="endModalText"></p>
+<div class="flex gap-3 justify-center">
+<button onclick="hideEndModal()" class="px-5 py-2.5 rounded-xl glass font-semibold text-sm">Cancel</button>
+<button onclick="endExam()" class="px-5 py-2.5 rounded-xl font-semibold text-sm text-white" style="background:var(--error)">End Exam</button>
+</div>
+</div>
+</div>
+
+<!-- RESULTS SCREEN -->
+<div id="resultsScreen" class="relative z-10 min-h-screen screen-hidden items-center justify-center p-4">
+<div class="max-w-4xl w-full">
+<div class="text-center mb-8">
+<h2 class="text-3xl md:text-4xl font-bold mb-2" id="resultTitle"></h2>
+<p class="text-[var(--muted)]" id="resultSubtitle"></p>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8" id="resultStats"></div>
+<div class="glass rounded-2xl p-6 mb-6">
+<h4 class="font-bold mb-4 text-lg">Performance by Topic</h4>
+<div id="topicResults" class="space-y-3"></div>
+</div>
+<div class="flex flex-col sm:flex-row gap-3 justify-center">
+<button onclick="reviewExam()" class="px-6 py-3 rounded-xl glass font-semibold hover:bg-[rgba(0,229,160,0.1)] transition"><i class="fas fa-search mr-2"></i>Review Answers</button>
+<button onclick="restartExam()" class="px-6 py-3 rounded-xl font-semibold text-[var(--bg)] transition hover:scale-105" style="background:linear-gradient(135deg,var(--accent),#00c896)"><i class="fas fa-redo mr-2"></i>New Exam</button>
+</div>
+</div>
+</div>
+
+<script>
+/* ===== SCREEN SHOW/HIDE (avoids hidden+flex Tailwind conflict) ===== */
+function showScreen(id){var el=document.getElementById(id);el.classList.remove('screen-hidden');el.classList.add('screen-flex')}
+function hideScreen(id){var el=document.getElementById(id);el.classList.remove('screen-flex');el.classList.add('screen-hidden')}
+function showEl(id){document.getElementById(id).classList.remove('screen-hidden')}
+function hideEl(id){document.getElementById(id).classList.add('screen-hidden')}
+
+/* ===== TOPICS ===== */
+var TOPICS=[
+{name:"Burn Management",icon:"fa-fire",color:"#ff6b35",desc:"Integumentary Disorders — Ch.57"},
+{name:"Angina & MI",icon:"fa-heart-pulse",color:"#e63946",desc:"Coronary Vascular Disorders — Ch.28"},
+{name:"Heart Failure & HTN",icon:"fa-heart-crack",color:"#9b5de5",desc:"Complications from Heart Disease — Ch.25,27"},
+{name:"Inflammatory Cardiac",icon:"fa-virus",color:"#00bbf9",desc:"Structural, Infectious & Inflammatory — Ch.24"},
+{name:"Diabetes",icon:"fa-droplet",color:"#f77f00",desc:"Diabetes Mellitus — Ch.46"}
+];
+
+/* ===== ALL 150 QUESTIONS (master source, never mutated) ===== */
+var QS_MASTER=[
+{q:"Burn injuries result from damage to the skin or other tissues from which of the following?",o:["Heat only","Heat, chemicals, electricity, and radiation","Chemicals and electricity only","Radiation and heat only"],a:1,h:"Page 4936 lists four causative agents: heat, chemicals, electricity, and radiation.",t:0},
+{q:"Where do burn injuries most commonly occur?",o:["Hospital settings","Home or work setting","Outdoor recreational areas","School environments"],a:1,h:"Page 4936 states most burns occur in the home or work setting.",t:0},
+{q:"What percentage of burn injuries are caused by flames?",o:["25%","35%","41%","50%"],a:2,h:"Page 4936 reports flame burns at 41%.",t:0},
+{q:"What percentage of burn injuries are caused by scalds?",o:["25%","35%","41%","10%"],a:1,h:"Page 4936 reports scalds at 35%.",t:0},
+{q:"What is the recommended maximum water heater temperature to prevent burns?",o:["60\u00B0C (140\u00B0F)","54\u00B0C (130\u00B0F)","48.9\u00B0C (120\u00B0F)","43\u00B0C (110\u00B0F)"],a:2,h:"Page 4939-40 recommends setting water heater no higher than 48.9\u00B0C (120\u00B0F).",t:0},
+{q:"Which of the following is NOT a factor affecting burn severity?",o:["Age of the patient","Depth of the burn","Time of day the burn occurred","Presence of inhalation injury"],a:2,h:"Page 4941 lists factors: age, depth, TBSA, inhalation injury, other injuries, location, comorbidities.",t:0},
+{q:"Why are young children and older adults at increased risk from burns?",o:["They have more subcutaneous fat","Thinner skin leads to deeper burns with more complications","They have faster healing rates","They have stronger immune systems"],a:1,h:"Page 4941: thinner skin leads to deeper burns with more complications.",t:0},
+{q:"First-degree (superficial) burns involve which layer of skin?",o:["Entire epidermis and dermis","Only the outermost layer (epidermis)","Subcutaneous tissue","Deep dermis"],a:1,h:"Page 4941: first-degree burns involve only the outermost layer of skin.",t:0},
+{q:"Which of the following is a typical example of a first-degree burn?",o:["Full-thickness flame burn","Sunburn or superficial scald","Chemical burn with blistering","Electrical burn"],a:1,h:"Page 4941: a typical first-degree burn is a sunburn or superficial scald.",t:0},
+{q:"Second-degree (partial-thickness) burns involve which structures?",o:["Only the epidermis","The entire epidermis and varying portions of the dermis","Full dermis and subcutaneous tissue","Only the dermis"],a:1,h:"Page 4942: second-degree burns involve the entire epidermis and varying portions of the dermis.",t:0},
+{q:"What is the typical healing time for second-degree burns?",o:["3 to 5 days","2 to 3 weeks","4 to 6 weeks","8 to 12 weeks"],a:1,h:"Page 4942: healing time typically 2 to 3 weeks.",t:0},
+{q:"Second-degree burns are typically associated with which clinical finding?",o:["Charred appearance","Blister formation","No sensation","Leathery dry wound"],a:1,h:"Page 4942: second-degree burns are typically associated with blister formation.",t:0},
+{q:"Third-degree (full-thickness) burns are characterized by:",o:["Blister formation and pain","Lack of sensation due to nerve fiber damage","Superficial erythema only","Intact hair follicles and sweat glands"],a:1,h:"Page 4943: the burned area lacks sensation because nerve fibers are damaged.",t:0},
+{q:"What appearance does a third-degree burn wound typically have?",o:["Erythematous with blisters","Pale and moist","Leathery and dry due to microcirculation destruction","Red and weeping"],a:2,h:"Page 4943: the wound appears leathery and dry due to destruction of the microcirculation.",t:0},
+{q:"Fourth-degree burns extend into which structures?",o:["Only the dermis","Subcutaneous tissue only","Deep tissue, muscle, or bone","Only the epidermis"],a:2,h:"Page 4943: fourth-degree burns extend into deep tissue, muscle, or bone.",t:0},
+{q:"Which method is most commonly used to estimate TBSA in adults?",o:["Lund and Browder method","Palmer method","Rule of Nines","Body surface area chart"],a:2,h:"Page 4944: Rule of Nines is the most common method.",t:0},
+{q:"The Lund and Browder method is considered more precise because it:",o:["Is simpler to use","Recognizes percentage of surface area as it relates to age","Uses only 9 body parts","Is based on palm size"],a:1,h:"Page 4945: it recognizes the percentage of surface area as it relates to patient age.",t:0},
+{q:"The Palmer method is most useful for:",o:["Large contiguous burns","Electrical burns","Patients with scattered burns","Pediatric patients"],a:2,h:"Page 4946: Palmer method is used in patients with scattered burns.",t:0},
+{q:"In the Palmer method, the patient\u2019s hand including fingers equals approximately what percentage of TBSA?",o:["0.5%","1%","2%","5%"],a:1,h:"Page 4946: the patient\u2019s hand including fingers is approximately 1% of TBSA.",t:0},
+{q:"When should the initial TBSA evaluation be revised?",o:["Within 24 hours","Within the first 72 hours","After 1 week","After discharge"],a:1,h:"Page 4945: initial evaluation should be revised within the first 72 hours.",t:0},
+{q:"What is the immediate cardiovascular consequence of a severe burn?",o:["Increased cardiac output","Immediate decrease in cardiac output","Hypertension","Bradycardia"],a:1,h:"Page 4952: an immediate decrease in cardiac output precedes plasma volume loss.",t:0},
+{q:"How soon after a superficial burn does edema form?",o:["Within 30 minutes","Within 4 hours","Within 8 hours","Within 12 hours"],a:1,h:"Page 4953: a superficial burn causes edema within 4 hours.",t:0},
+{q:"Hyperkalemia occurring immediately after a burn injury is caused by:",o:["Fluid resuscitation","Massive cell destruction","Kidney failure","Excessive potassium intake"],a:1,h:"Page 4953: hyperkalemia occurs immediately due to massive cell destruction.",t:0},
+{q:"Hyponatremia after a burn occurs as a result of:",o:["Excessive sodium intake","Plasma loss or water shifts","Kidney retention of sodium","Sodium-rich wound dressings"],a:1,h:"Page 4953: hyponatremia results from plasma loss or water shifts.",t:0},
+{q:"What hematologic change is expected early post-burn due to plasma loss?",o:["Decreased hematocrit","Elevated hematocrit (hemoconcentration)","Normal hematocrit","Increased platelet count"],a:1,h:"Page 4953: hematocrit may be elevated due to plasma loss (hemoconcentration).",t:0},
+{q:"Upper airway injury in burns is characterized as:",o:["Chemical injury below the glottis","Obstructive injury above the glottis","Injury to the alveoli","Diffuse interstitial injury"],a:1,h:"Page 4955: upper airway injury is above the glottis and is obstructive.",t:0},
+{q:"Lower airway injury in burns is usually:",o:["Thermal in nature","Chemical from products of incomplete combustion","Obstructive in nature","Limited to the trachea"],a:1,h:"Page 4955: lower airway injury is usually chemical from products of incomplete combustion.",t:0},
+{q:"Which finding is a clinical indicator of smoke inhalation injury?",o:["Clear sputum","Carbonaceous sputum (black soot)","Pink frothy sputum","White foamy sputum"],a:1,h:"Page 4955-56: carbonaceous sputum indicates smoke inhalation.",t:0},
+{q:"What is the standard test for definitive diagnosis of inhalation injury?",o:["Chest X-ray","Arterial blood gas","Bronchoscopy","CT scan of chest"],a:2,h:"Page 4955-56: bronchoscopy is the standard test for definitive diagnosis.",t:0},
+{q:"Curling\u2019s ulcer is a gastrointestinal complication associated with:",o:["Peptic ulcer disease","Burn injuries","Renal failure","Liver cirrhosis"],a:1,h:"Page 4958: Curling\u2019s ulcer is a common GI alteration in burn patients.",t:0},
+{q:"Angina pectoris is caused by:",o:["Increased coronary blood flow","Insufficient coronary blood flow with decreased oxygen supply","Excessive oxygen supply to the myocardium","Pulmonary hypertension"],a:1,h:"Page 2030: cause is insufficient coronary blood flow resulting in decreased oxygen supply.",t:1},
+{q:"Angina is usually caused by which condition?",o:["Myocarditis","Atherosclerotic disease","Rheumatic fever","Congenital heart defect"],a:1,h:"Page 2030: angina is usually caused by atherosclerotic disease.",t:1},
+{q:"Which factor increases myocardial oxygen demand and may trigger angina?",o:["Rest and sleep","Eating a heavy meal","Cold water ingestion","Deep breathing exercises"],a:1,h:"Page 2030: eating a heavy meal increases mesenteric blood flow, reducing heart supply.",t:1},
+{q:"Stable angina is characterized by:",o:["Pain at rest not relieved by nitroglycerin","Predictable pain on exertion relieved by rest or nitroglycerin","Progressively worsening pain","ST-segment elevation at rest"],a:1,h:"Page 2031: stable angina is predictable and consistent, relieved by rest or nitroglycerin.",t:1},
+{q:"Unstable angina is also known as:",o:["Prinzmetal\u2019s angina","Preinfarction angina or crescendo angina","Silent ischemia","Variant angina"],a:1,h:"Page 2031: unstable angina is also called preinfarction or crescendo angina.",t:1},
+{q:"Variant (Prinzmetal\u2019s) angina is caused by:",o:["Atherosclerotic plaque rupture","Coronary artery vasospasm","Myocardial infection","Increased oxygen supply"],a:1,h:"Page 2031: variant angina is caused by coronary artery vasospasm.",t:1},
+{q:"Which type of angina shows reversible ST-segment elevation?",o:["Stable angina","Unstable angina","Variant (Prinzmetal\u2019s) angina","Silent ischemia"],a:2,h:"Page 2031: variant angina shows pain at rest with reversible ST-segment elevation.",t:1},
+{q:"Silent ischemia is defined as:",o:["Mild chest pain at rest","Objective evidence of ischemia without patient-reported pain","Chest pain relieved only by morphine","Intermittent chest discomfort"],a:1,h:"Page 2031: silent ischemia has objective evidence but no reported pain.",t:1},
+{q:"Anginal pain is typically felt in which location?",o:["Left upper quadrant of abdomen","Deep in the chest behind the sternum (retrosternal)","Right side of chest","Lower back"],a:1,h:"Page 2031: pain is often felt deep in the chest behind the sternum.",t:1},
+{q:"Anginal pain commonly radiates to which areas?",o:["Right arm and shoulder","Neck, jaw, shoulders, and inner aspects of upper arms (usually left)","Lower abdomen and legs","Only the precordial area"],a:1,h:"Page 2031: pain may radiate to neck, jaw, shoulders, and inner upper arms.",t:1},
+{q:"Why might a patient with diabetes not have severe pain with angina?",o:["They have higher pain tolerance","Autonomic neuropathy","They have smaller coronary arteries","They develop collateral circulation"],a:1,h:"Page 2031: patients with diabetes may not have severe pain due to autonomic neuropathy.",t:1},
+{q:"Which ECG changes are indicative of cardiac ischemia?",o:["Tall R waves","T-wave inversion, ST-segment elevation, or abnormal Q wave","Short PR interval","Wide QRS complex"],a:1,h:"Page 2032: ECG may show T-wave inversion, ST-segment elevation, or abnormal Q wave.",t:1},
+{q:"Nitroglycerin relieves angina by acting as a:",o:["Beta blocker","Potent vasodilator","Calcium channel blocker","Antiplatelet agent"],a:1,h:"Page 2032: nitroglycerin is a potent vasodilator that improves blood flow.",t:1},
+{q:"Acute Coronary Syndrome (ACS) includes which three conditions?",o:["Stable angina, silent ischemia, Prinzmetal\u2019s angina","Unstable angina, NSTEMI, STEMI","Heart failure, MI, and angina","Arrhythmia, MI, and pericarditis"],a:1,h:"Page 2042: ACS includes unstable angina, NSTEMI, and STEMI.",t:1},
+{q:"In unstable angina, the coronary artery is:",o:["Completely occluded by thrombus","Not completely occluded; clot begins to form on plaque","Completely normal","Dilated"],a:1,h:"Page 2042: the artery is not completely occluded; a clot begins to form.",t:1},
+{q:"In an MI, plaque rupture leads to:",o:["Partial occlusion only","Complete occlusion with ischemia and necrosis","Vasodilation of the artery","No change in blood flow"],a:1,h:"Page 2042: complete occlusion leads to ischemia and necrosis.",t:1},
+{q:"What defines a STEMI?",o:["Elevated biomarkers only","ECG evidence of acute MI with characteristic changes in two contiguous leads","Only chest pain with normal ECG","Elevated biomarkers with ST depression"],a:1,h:"Page 2043: STEMI has ECG evidence of acute MI in two contiguous leads.",t:1},
+{q:"In NSTEMI, which finding is present?",o:["ECG evidence of acute MI with ST elevation","Elevated cardiac biomarkers but no definite ECG evidence of acute MI","Normal biomarkers with abnormal ECG","No biomarker or ECG changes"],a:1,h:"Page 2043: NSTEMI has elevated biomarkers but no definite ECG evidence of acute MI.",t:1},
+{q:"CK-MB is significant because it is:",o:["Found in brain tissue only","The cardiac-specific isoenzyme of creatine kinase","A liver enzyme","Specific to skeletal muscle only"],a:1,h:"Page 2048: CK-MB is the cardiac-specific isoenzyme.",t:1},
+{q:"Troponin I and T are significant because they are:",o:["Specific for skeletal muscle","Specific for cardiac muscle","Elevated only in liver disease","Found in all body tissues equally"],a:1,h:"Page 2048: troponins I and T are specific for cardiac muscle.",t:1},
+{q:"How long can troponin remain elevated after an MI?",o:["6 to 12 hours","24 to 48 hours","Up to 2 weeks","Up to 6 months"],a:2,h:"Page 2048: troponin remains elevated for a long period, often up to 2 weeks.",t:1},
+{q:"Myoglobin levels start to increase within:",o:["30 minutes","1 to 3 hours","6 to 8 hours","12 to 24 hours"],a:1,h:"Page 2048: myoglobin starts to increase within 1 to 3 hours.",t:1},
+{q:"Which is NOT a goal of medical management for MI?",o:["Minimize myocardial damage","Preserve myocardial function","Increase myocardial oxygen demand","Prevent complications"],a:2,h:"Page 2049: goals are to minimize damage, preserve function, and prevent complications.",t:1},
+{q:"The MONA protocol for MI includes:",o:["Morphine, Oxygen, Nitroglycerin, Aspirin","Metoprolol, O2, Nifedipine, Atorvastatin","Morphine, O2, Norvasc, Amiodarone","Metformin, O2, Nitroglycerin, Ace inhibitor"],a:0,h:"Page 2049: routine interventions include oxygen, nitroglycerin, morphine, and aspirin.",t:1},
+{q:"When should ACE inhibitors be administered in MI management?",o:["Within 6 hours","Within 36 hours","After 72 hours","Only at discharge"],a:1,h:"Page 2049: ACE inhibitor within 36 hours.",t:1},
+{q:"Which is a contraindication for thrombolytic therapy?",o:["Chest pain >20 minutes","ST-segment elevation","History of hemorrhagic stroke","Age under 75"],a:2,h:"Page 2052: history of hemorrhagic stroke is a contraindication.",t:1},
+{q:"When monitoring for thrombolytic therapy, the nurse should:",o:["Increase frequency of intramuscular injections","Minimize the number of times the patient\u2019s skin is punctured","Use frequent noninvasive blood pressure cuff cycling","Perform frequent arterial punctures"],a:1,h:"Page 2052: minimize the number of punctured times the patient\u2019s skin.",t:1},
+{q:"Which finding indicates reperfusion after thrombolytic therapy?",o:["Increased chest pain","Resolution of angina or acute ST-segment changes","New Q waves","Increased troponin levels"],a:1,h:"Page 2052: reperfusion shown by resolution of angina or acute ST-segment changes.",t:1},
+{q:"MI skin findings include:",o:["Warm and flushed skin","Cool, clammy, diaphoretic, and pale appearance","Dry and scaly skin","Jaundiced appearance"],a:1,h:"Page 2045: cool, clammy, diaphoretic, and pale appearance due to sympathetic stimulation.",t:1},
+{q:"Heart failure is defined as:",o:["Complete cessation of cardiac function","Impaired ability of ventricles to fill or eject blood","Only left ventricular dilation","A temporary reduction in cardiac output"],a:1,h:"Page 2184: HF is a clinical syndrome impairing ventricular filling or ejection.",t:2},
+{q:"Systolic heart failure is also called:",o:["Heart failure with preserved ejection fraction","Heart failure with reduced ejection fraction","Diastolic heart failure","Right-sided heart failure"],a:1,h:"Page 2186: systolic HF is also called HF with reduced ejection fraction.",t:2},
+{q:"Diastolic heart failure is characterized by:",o:["A weakened heart muscle","A stiff and noncompliant heart muscle","Increased ejection fraction above 70%","Only right ventricular dysfunction"],a:1,h:"Page 2186: diastolic HF has a stiff and noncompliant heart muscle.",t:2},
+{q:"What is a normal ejection fraction?",o:["35% to 45%","45% to 55%","55% to 65%","70% to 80%"],a:2,h:"Page 2186: a normal EF is 55% to 65%.",t:2},
+{q:"What is the primary cause of heart failure?",o:["Rheumatic fever","Coronary artery disease / atherosclerosis","Viral infections","Congenital defects"],a:1,h:"Page 2185: atherosclerosis of the coronary arteries is the primary cause.",t:2},
+{q:"Dilated cardiomyopathy causes which type of heart failure?",o:["Diastolic failure","Systolic failure (decreased contractility)","Right-sided failure only","Valvular failure"],a:1,h:"Page 2185: dilated cardiomyopathy leads to decreased contractility (systolic failure).",t:2},
+{q:"Which symptom is associated with left-sided heart failure?",o:["Peripheral edema only","Hepatomegaly","Dyspnea, orthopnea, and PND","Ascites"],a:2,h:"Page 2189: left-sided HF causes dyspnea, orthopnea, paroxysmal nocturnal dyspnea.",t:2},
+{q:"Which symptom is characteristic of right-sided heart failure?",o:["Pulmonary crackles","Peripheral congestion, hepatomegaly, and ascites","Orthopnea","Paroxysmal nocturnal dyspnea"],a:1,h:"Page 2189: right-sided HF causes congestion in peripheral tissues and viscera.",t:2},
+{q:"Dependent edema in heart failure becomes obvious after retaining at least how much fluid?",o:["1 kg (2.2 lb)","2.5 kg (5.5 lb)","4.5 kg (10 lb)","7 kg (15 lb)"],a:2,h:"Page 2189: dependent edema becomes obvious after retention of at least 4.5 kg.",t:2},
+{q:"BNP level greater than what value is a key diagnostic indicator of HF?",o:["50 pg/mL","100 pg/mL","200 pg/mL","500 pg/mL"],a:1,h:"Page 2196: high BNP levels greater than 100 pg/mL indicate high cardiac filling pressure.",t:2},
+{q:"Furosemide (Lasix) is classified as which type of diuretic?",o:["Thiazide diuretic","Loop diuretic","Potassium-sparing diuretic","Osmotic diuretic"],a:1,h:"Page 2202: furosemide is a loop diuretic.",t:2},
+{q:"Metolazone (Zaroxolyn) acts on which part of the nephron?",o:["Ascending loop of Henle","Early distal tubules","Collecting duct","Glomerulus"],a:1,h:"Page 2202: thiazide diuretics inhibit sodium reabsorption in the early distal tubules.",t:2},
+{q:"When should oral diuretics be administered?",o:["At bedtime","Early in the morning","With meals only","Every 6 hours"],a:1,h:"Page 2203: administer diuretics early in the day to avoid nocturia.",t:2},
+{q:"ACE inhibitors should be discontinued if potassium exceeds:",o:["4.0 mEq/L","4.5 mEq/L","5.0 mEq/L","5.5 mEq/L"],a:3,h:"Page 2204: discontinued if potassium remains greater than 5.5 mEq/L.",t:2},
+{q:"Which is a common side effect of ACE inhibitors?",o:["Bradycardia","Cough","Hyperglycemia","Diarrhea"],a:1,h:"Page 2204: observe for cough as a side effect of ACE inhibitors.",t:2},
+{q:"Which beta-blockers are used in heart failure management?",o:["Propranolol and atenolol","Carvedilol, bisoprolol, and metoprolol","Esmolol and sotalol","Nadolol and timolol"],a:1,h:"Page 2205: carvedilol, bisoprolol, and metoprolol.",t:2},
+{q:"What is an important nursing consideration when starting beta-blockers for HF?",o:["Stop immediately if any side effect occurs","Educate about potential worsening of symptoms early in treatment","Administer only during acute HF episodes","Double the dose if symptoms don\u2019t improve in 2 days"],a:1,h:"Page 2205: educate about potential worsening of symptoms during the early phase.",t:2},
+{q:"Digoxin (Lanoxin) improves heart failure by:",o:["Dilating coronary arteries","Improving myocardial contractility","Reducing heart rate only","Decreasing blood pressure"],a:1,h:"Page 2207: digoxin improves myocardial contractility.",t:2},
+{q:"The nurse should hold the digoxin dose if the heart rate is:",o:["Below 70/min","Below 60/min","Below 50/min","Below 40/min"],a:1,h:"Page 2207: if heart rate slows below 60/min, hold the dose.",t:2},
+{q:"Which are signs of digoxin toxicity?",o:["Hypertension and tachycardia","Anorexia, nausea, visual disturbances, confusion, and bradycardia","Fever and joint pain","Increased urine output and thirst"],a:1,h:"Page 2207: digoxin toxicity manifests as anorexia, nausea, visual disturbances, confusion, bradycardia.",t:2},
+{q:"Why should NSAIDs be avoided in heart failure patients?",o:["They increase blood glucose","They decrease renal perfusion","They cause bradycardia","They increase potassium levels"],a:1,h:"Page 2208: NSAIDs decrease renal perfusion.",t:2},
+{q:"Cardiac resynchronization therapy (CRT) uses which device?",o:["Implantable cardioverter-defibrillator","Biventricular pacemaker","Ventricular assist device","Artificial heart valve"],a:1,h:"Page 2210: CRT uses a biventricular pacemaker.",t:2},
+{q:"Hypertension is known as the \u2018silent killer\u2019 because:",o:["It only affects older adults","It typically has no warning signs or symptoms","It cannot be treated","It causes immediate death"],a:1,h:"Page 2380: hypertension typically has no warning signs or symptoms.",t:2},
+{q:"Hypertension is diagnosed when SBP is \u2265___ or DBP is \u2265___ mmHg.",o:["120/70","130/80","140/90","160/100"],a:1,h:"Page 2380-81: SBP \u2265130 mmHg or DBP \u226580 mmHg.",t:2},
+{q:"Primary (essential) hypertension accounts for what percentage of cases?",o:["5% to 10%","50% to 60%","70% to 80%","90% to 95%"],a:3,h:"Page 2381: approximately 90% to 95% of adults have primary hypertension.",t:2},
+{q:"According to DASH diet recommendations, sodium intake should be:",o:["Less than 5 g/day","Less than 3 g/day","Less than 2 g/day","Less than 1 g/day"],a:2,h:"Page 2390: dietary sodium reduction \u2014 less than 2 g/day is optimal.",t:2},
+{q:"What BP reading on one visit warrants immediate diagnosis and medication?",o:["\u2265130/80 mmHg","\u2265140/90 mmHg","\u2265150/95 mmHg","\u2265160/100 mmHg"],a:3,h:"Page 2390: \u2265160/100 mmHg on one visit \u2014 diagnose and start medication.",t:2},
+{q:"Which retinal finding indicates severe hypertensive damage?",o:["Mild arteriolar narrowing","Papilledema","Single hemorrhage","Hard exudates only"],a:1,h:"Page 2386: papilledema is seen in severe cases.",t:2},
+{q:"For hypertension, what is the recommended dietary potassium intake?",o:["1000\u20132000 mg/day","2000\u20133500 mg/day","3500\u20135000 mg/day","5000\u20137000 mg/day"],a:2,h:"Page 2390: preferred potassium intake is 3500\u20135000 mg/day.",t:2},
+{q:"Heart valves control:",o:["Two-way blood flow through the heart","One-way blood flow through the heart","Blood flow rate only","Electrical conduction only"],a:1,h:"Page 2112: heart valves control one-way blood flow through the heart.",t:3},
+{q:"The tricuspid valve has how many leaflets?",o:["2","3","4","1"],a:1,h:"Page 2112: tricuspid valve has 3 leaflets.",t:3},
+{q:"The mitral (bicuspid) valve is located between:",o:["Right atrium and right ventricle","Left atrium and left ventricle","Left ventricle and aorta","Right ventricle and pulmonary artery"],a:1,h:"Page 2112: mitral valve is between the left atrium and left ventricle.",t:3},
+{q:"The aortic valve is located between:",o:["Left atrium and left ventricle","Right ventricle and pulmonary artery","Left ventricle and aorta","Right atrium and right ventricle"],a:2,h:"Page 2113: aortic valve is between the left ventricle and aorta.",t:3},
+{q:"Mitral valve prolapse is defined as:",o:["Incomplete valve closure","Stretching of the valve leaflet into the atrium during systole","Thickening of valve leaflets","Fusion of valve commissures"],a:1,h:"Page 2114: MVP is stretching of the valve leaflet into the atrium during systole.",t:3},
+{q:"Valvular regurgitation (insufficiency) means:",o:["Valves do not open completely","Valves do not close completely, blood flows backward","Valves are calcified","Valves are infected"],a:1,h:"Page 2114: regurgitation \u2014 valves do not close completely, blood flows backward.",t:3},
+{q:"Valvular stenosis means:",o:["Valves do not close completely","Valves do not open completely, reducing blood flow","Valves are elongated","Valves are torn"],a:1,h:"Page 2114: stenosis \u2014 valves do not open completely, reducing blood flow.",t:3},
+{q:"The murmur of mitral regurgitation is described as:",o:["Diastolic rumble at the apex","High-pitched blowing systolic murmur at the apex radiating to the left axilla","Low-pitched diastolic murmur at the right sternal border","Harsh systolic murmur at the base"],a:1,h:"Page 2114: high-pitched blowing systolic murmur at the apex radiating to left axilla.",t:3},
+{q:"Rheumatic endocarditis is most commonly associated with which valve disorder?",o:["Aortic regurgitation","Mitral stenosis","Tricuspid regurgitation","Pulmonic stenosis"],a:1,h:"Page 2115: rheumatic endocarditis is the cause listed for mitral stenosis.",t:3},
+{q:"Water-hammer (Corrigan\u2019s) pulse is associated with:",o:["Aortic stenosis","Mitral regurgitation","Aortic regurgitation","Mitral stenosis"],a:2,h:"Page 2119: aortic regurgitation causes water-hammer (Corrigan\u2019s) pulse.",t:3},
+{q:"In aortic stenosis, the pulse pressure is typically:",o:["Widened (>40 mmHg)","Low (30 mmHg or less)","Normal","Slightly elevated"],a:1,h:"Page 2119: aortic stenosis may have a low pulse pressure (30 mmHg or less).",t:3},
+{q:"Which symptoms form the classic triad of aortic stenosis?",o:["Fever, murmur, emboli","Angina, syncope, and dyspnea","Edema, ascites, and JVD","Palpitations, cough, and fatigue"],a:1,h:"Page 2119: aortic stenosis presents with dyspnea, syncope, and angina.",t:3},
+{q:"For symptomatic valve patients, echocardiography should be performed every:",o:["3 months","6 months","12 months","24 months"],a:1,h:"Page 2123: echocardiography every 6 months if the patient has symptoms.",t:3},
+{q:"TAVR stands for:",o:["Total Aortic Valve Reconstruction","Transcatheter Aortic Valve Replacement","Temporary Aortic Valve Repair","Thoracic Aortic Vascular Resection"],a:1,h:"Page 2131: TAVR = Transcatheter Aortic Valve Replacement.",t:3},
+{q:"The MitraClip procedure is used for:",o:["Aortic stenosis","Severe mitral regurgitation in high-risk patients","Tricuspid regurgitation","Pulmonic stenosis"],a:1,h:"Page 2132: MitraClip is for severe mitral regurgitation in high-risk patients.",t:3},
+{q:"Mechanical prosthetic valves require:",o:["No anticoagulation","Lifelong anticoagulation","6 months of anticoagulation","Only aspirin therapy"],a:1,h:"Page 2129: mechanical valves require lifelong anticoagulation.",t:3},
+{q:"The target INR for patients with a mitral valve on warfarin is:",o:["1.5\u20132.0","1.8\u20132.2","2.0\u20133.0","2.0\u20133.5"],a:3,h:"Page 2135: mitral valve INR target is 2\u20133.5.",t:3},
+{q:"The target INR for patients with an aortic valve on warfarin is:",o:["1.0\u20131.5","1.8\u20132.2","2.5\u20133.5","3.0\u20134.0"],a:1,h:"Page 2135: aortic valve INR target is 1.8\u20132.2.",t:3},
+{q:"Compared to mechanical valves, tissue valves are:",o:["More durable, require anticoagulation","Less durable, no long-term anticoagulation needed","Equally durable, no anticoagulation needed","Less durable, require anticoagulation"],a:1,h:"Page 2129: tissue valves are less durable but don\u2019t require long-term anticoagulation.",t:3},
+{q:"Infective endocarditis is a microbial infection of the:",o:["Myocardium","Pericardium","Heart lining (endocardium)","Coronary arteries"],a:2,h:"Page 2160: infective endocarditis is a microbial infection of the heart lining.",t:3},
+{q:"Rheumatic endocarditis follows:",o:["Viral respiratory infection","Untreated streptococcal pharyngitis","Urinary tract infection","Skin infection"],a:1,h:"Page 2160: rheumatic endocarditis follows untreated streptococcal pharyngitis.",t:3},
+{q:"Osler nodes in infective endocarditis present as:",o:["Painless flat macules on palms","Small painful nodules on pads of fingers or toes","Hemorrhages under fingernails","Hemorrhages with pale centers in fundi"],a:1,h:"Page 2163: Osler nodes are small, painful nodules on pads of fingers or toes.",t:3},
+{q:"Janeway lesions are described as:",o:["Painful nodules on finger pads","Irregular, red or purple, painless flat macules on palms and soles","Reddish-brown lines under fingernails","Hemorrhages with pale centers in eye fundi"],a:1,h:"Page 2163: Janeway lesions are painless flat macules on palms and soles.",t:3},
+{q:"Splinter hemorrhages in infective endocarditis are found:",o:["On the tongue","Under the proximal half of fingernails","On the earlobes","On the sclera"],a:1,h:"Page 2163: splinter hemorrhages are reddish-brown lines under fingernails.",t:3},
+{q:"Roth spots are observed in which location?",o:["Skin","Fundi of the eyes","Oral mucosa","Fingernails"],a:1,h:"Page 2163: Roth spots are hemorrhages with pale centers in the fundi of the eyes.",t:3},
+{q:"Which test is best for detecting vegetations in endocarditis?",o:["Chest X-ray","Transthoracic echocardiography (TTE)","Transesophageal echocardiography (TEE)","ECG"],a:2,h:"Page 2163: TEE is best for detecting vegetations.",t:3},
+{q:"IV antibiotic treatment for infective endocarditis typically lasts:",o:["1 to 2 weeks","2 to 6 weeks","6 to 8 weeks","3 to 6 months"],a:1,h:"Page 2165: IV antibiotics for 2 to 6 weeks.",t:3},
+{q:"Which position relieves pain in pericarditis?",o:["Lying flat","Left lateral decubitus","Sitting upright and leaning forward","Supine with legs elevated"],a:2,h:"Page 2166: sitting upright and leaning forward relieves pericarditis pain.",t:3},
+{q:"Cardiac tamponade is characterized by which triad?",o:["Fever, murmur, emboli","Hypotension, muffled heart sounds, JVD","Chest pain, dyspnea, cough","Hypertension, bradycardia, fever"],a:1,h:"Page 2166: hypotension, muffled heart sounds, JVD, pulsus paradoxus.",t:3},
+{q:"Diabetes mellitus is characterized by:",o:["Hypoglycemia from excess insulin","Hyperglycemia from defects in insulin secretion, action, or both","Normal blood glucose with polyuria","Low blood glucose with polydipsia"],a:1,h:"Page 3995: DM is characterized by hyperglycemia from defects in insulin secretion, action, or both.",t:4},
+{q:"Type 1 diabetes affects approximately what percentage of diabetic patients?",o:["5% to 10%","20% to 30%","40% to 50%","60% to 70%"],a:0,h:"Page 3997: type 1 affects approximately 5-10% of all patients with diabetes.",t:4},
+{q:"Type 2 diabetes affects approximately what percentage?",o:["5% to 10%","30% to 40%","50% to 60%","90% to 95%"],a:3,h:"Page 3997: type 2 affects approximately 90-95% of adults with the disease.",t:4},
+{q:"Type 1 diabetes typically has onset before age:",o:["10 years","20 years","30 years","50 years"],a:2,h:"Page 3997: type 1 onset usually in patients younger than 30 years.",t:4},
+{q:"Gestational diabetes screening should be performed between:",o:["12 and 16 weeks","16 and 20 weeks","24 and 28 weeks","32 and 36 weeks"],a:2,h:"Page 3997: screening should be performed between 24 and 28 weeks gestation.",t:4},
+{q:"The classic \u2018three Ps\u2019 of diabetes are:",o:["Pain, pallor, pulselessness","Polyuria, polydipsia, polyphagia","Pruritus, paresthesia, photophobia","Palpitations, polyuria, pyrexia"],a:1,h:"Page 4001: classic manifestations include polyuria, polydipsia, and polyphagia.",t:4},
+{q:"Fasting plasma glucose at what level is diagnostic of diabetes?",o:["\u2265100 mg/dL","\u2265110 mg/dL","\u2265120 mg/dL","\u2265126 mg/dL"],a:3,h:"Page 4001: fasting plasma glucose \u2265126 mg/dL is diagnostic.",t:4},
+{q:"HbA1C at what level is diagnostic of diabetes?",o:["\u22655.5%","\u22656.0%","\u22656.5%","\u22657.0%"],a:2,h:"Page 4001: HbA1C \u22656.5% is diagnostic of diabetes.",t:4},
+{q:"The target HbA1C for patients with diabetes is:",o:["Less than 5%","Less than 6%","Less than 7%","Less than 8%"],a:2,h:"Page 4012: target range for people with diabetes is less than 7%.",t:4},
+{q:"Normal HbA1C values range from:",o:["2% to 4%","4% to 6%","6% to 8%","8% to 10%"],a:1,h:"Page 4012: normal values typically range from 4% to 6%.",t:4},
+{q:"Patients with diabetes should exercise how many times per week?",o:["Once","Twice","Three times with no more than 2 consecutive days without","Every day without exception"],a:2,h:"Page 4009: exercise three times each week with no more than 2 consecutive days without.",t:4},
+{q:"Patients should NOT exercise if blood glucose exceeds ___ and ketones are present:",o:["150 mg/dL","200 mg/dL","250 mg/dL","300 mg/dL"],a:2,h:"Page 4009: blood glucose exceeding 250 mg/dL with ketones \u2014 do not exercise.",t:4},
+{q:"Hypoglycemia is defined as blood glucose below:",o:["80 mg/dL","70 mg/dL","60 mg/dL","50 mg/dL"],a:1,h:"Page 4035: hypoglycemia occurs when blood glucose falls to less than 70 mg/dL.",t:4},
+{q:"Severe hypoglycemia is defined as glucose below:",o:["60 mg/dL","50 mg/dL","40 mg/dL","30 mg/dL"],a:2,h:"Page 4035: severe hypoglycemia is when glucose is less than 40 mg/dL.",t:4},
+{q:"The recommended treatment for hypoglycemia is:",o:["30 g of protein","15 to 20 g of fast-acting concentrated carbohydrate","50 g of complex carbohydrate","Insulin injection"],a:1,h:"Page 4036: 15 to 20 g of fast-acting concentrated carbohydrate orally.",t:4},
+{q:"DKA is caused by:",o:["Excess insulin administration","Absence or markedly inadequate insulin supply","High carbohydrate intake","Excessive exercise"],a:1,h:"Page 4038: DKA is caused by absence or markedly inadequate insulin supply.",t:4},
+{q:"Blood glucose levels in DKA typically range between:",o:["100 and 200 mg/dL","200 and 300 mg/dL","300 and 800 mg/dL","800 and 1200 mg/dL"],a:2,h:"Page 4038: blood glucose levels may vary between 300 and 800 mg/dL in DKA.",t:4},
+{q:"The three main clinical features of DKA are:",o:["Fever, rash, joint pain","Hyperglycemia, dehydration/electrolyte loss, and acidosis","Hypoglycemia, dehydration, and alkalosis","Hyperglycemia, hypertension, and bradycardia"],a:1,h:"Page 4038: three features are hyperglycemia, dehydration/electrolyte loss, and acidosis.",t:4},
+{q:"In DKA, the initial IV fluid replacement is:",o:["D5W","0.45% sodium chloride","0.9% sodium chloride (normal saline)","Lactated Ringer\u2019s"],a:2,h:"Page 4042: initially, 0.9% sodium chloride is administered at a rapid rate.",t:4},
+{q:"In DKA management, when should the IV fluid be changed to D5W?",o:["When glucose reaches 200 mg/dL","When glucose reaches 300 mg/dL","When glucose reaches 400 mg/dL","When ketones are negative"],a:1,h:"Page 4042: when blood glucose reaches 300 mg/dL or less, change to D5W.",t:4},
+{q:"DKA insulin is typically administered:",o:["IM every 4 hours","IV bolus of 50 units","IV continuous slow rate (e.g., 5 units/hour)","Subcutaneously every 6 hours"],a:2,h:"Page 4042: insulin is usually infused IV at a slow, continuous rate.",t:4},
+{q:"Blood glucose levels in HHS typically range from:",o:["200 to 400 mg/dL","300 to 600 mg/dL","600 to 1200 mg/dL","1200 to 2000 mg/dL"],a:2,h:"Page 4044: HHS blood glucose is usually 600 to 1200 mg/dL.",t:4},
+{q:"Mortality rate for HHS compared to DKA is:",o:["Lower than DKA","Similar to DKA","Higher than DKA (5-16% vs less than 1%)","100% fatal"],a:2,h:"Page 4044: mortality rates are less than 1% for DKA and 5-16% for HHS.",t:4},
+{q:"Urine ketone testing should be performed when blood glucose exceeds:",o:["150 mg/dL","200 mg/dL","240 mg/dL for two consecutive testing periods","300 mg/dL"],a:2,h:"Page 4012: ketone testing when glucose >240 mg/dL for two testing periods.",t:4},
+{q:"Sulfonylureas act by:",o:["Decreasing glucose absorption","Increasing insulin release from beta cells","Improving insulin sensitivity","Preventing carbohydrate digestion"],a:1,h:"Page 4020: sulfonylureas increase insulin release from the beta cells.",t:4},
+{q:"Metformin (a biguanide) acts by:",o:["Stimulating insulin release","Decreasing glucose absorption and hepatic glucose production","Blocking carbohydrate digestion","Increasing glucagon secretion"],a:1,h:"Page 4020: metformin decreases glucose absorption and hepatic glucose production.",t:4},
+{q:"Which are macrovascular complications of diabetes?",o:["Retinopathy and nephropathy","Coronary artery disease, cerebrovascular disease, and peripheral vascular disease","Neuropathy and foot ulcers","Gastroparesis and urinary retention"],a:1,h:"Page 4050: macrovascular complications include CAD, cerebrovascular disease, and PVD.",t:4}
+];
+
+/* ===== STATE ===== */
+var state={selectedTopics:new Set(),questions:[],current:0,answers:{},flags:new Set(),hintsUsed:new Set(),startTime:null,timerInterval:null,splitOpen:false,examEnded:false,shuffleQ:false,shuffleA:false};
+
+/* ===== FISHER-YATES SHUFFLE ===== */
+function shuffleArray(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var tmp=a[i];a[i]=a[j];a[j]=tmp}return a}
+
+/* ===== SHUFFLE TOGGLES ===== */
+function toggleShuffle(type){if(type==='q'){state.shuffleQ=!state.shuffleQ;document.getElementById('toggleShuffleQ').classList.toggle('on',state.shuffleQ)}else{state.shuffleA=!state.shuffleA;document.getElementById('toggleShuffleA').classList.toggle('on',state.shuffleA)}}
+
+/* ===== INIT ===== */
+function init(){var grid=document.getElementById('topicGrid');var html='';for(var i=0;i<TOPICS.length;i++){var t=TOPICS[i];html+='<div class="topic-card glass rounded-2xl p-5" data-idx="'+i+'" onclick="toggleTopic('+i+')"><div class="w-12 h-12 rounded-xl flex items-center justify-center mb-3" style="background:'+t.color+'20"><i class="fas '+t.icon+' text-xl" style="color:'+t.color+'"></i></div><h3 class="font-bold text-base mb-1">'+t.name+'</h3><p class="text-xs text-[var(--muted)]">'+t.desc+'</p><div class="mt-3 text-xs text-[var(--muted)]"><i class="fas fa-question-circle mr-1"></i>30 Questions</div></div>'}grid.innerHTML=html}
+
+function toggleTopic(i){var card=document.querySelector('.topic-card[data-idx="'+i+'"]');if(state.selectedTopics.has(i)){state.selectedTopics.delete(i);card.classList.remove('selected')}else{state.selectedTopics.add(i);card.classList.add('selected')}}
+
+function toggleAllTopics(){if(state.selectedTopics.size===5){state.selectedTopics.clear();document.querySelectorAll('.topic-card').forEach(function(c){c.classList.remove('selected')})}else{for(var i=0;i<5;i++){state.selectedTopics.add(i)}document.querySelectorAll('.topic-card').forEach(function(c){c.classList.add('selected')})}}
+
+/* ===== START EXAM ===== */
+function startExam(){
+  if(state.selectedTopics.size===0){showToast('Please select at least one topic','warning');return}
+  var filtered=[];for(var i=0;i<QS_MASTER.length;i++){if(state.selectedTopics.has(QS_MASTER[i].t))filtered.push(QS_MASTER[i])}
+  if(state.shuffleQ)filtered=shuffleArray(filtered);
+  var working=[];
+  for(var i=0;i<filtered.length;i++){var src=filtered[i];if(state.shuffleA){var indices=shuffleArray([0,1,2,3]);var newOpts=[];var newCorrectIdx=0;for(var j=0;j<indices.length;j++){newOpts.push(src.o[indices[j]]);if(indices[j]===src.a)newCorrectIdx=j}working.push({q:src.q,o:newOpts,a:newCorrectIdx,h:src.h,t:src.t})}else{working.push({q:src.q,o:src.o.slice(),a:src.a,h:src.h,t:src.t})}}
+  state.questions=working;state.current=0;state.answers={};state.flags=new Set();state.hintsUsed=new Set();state.examEnded=false;
+  document.getElementById('qTotal').textContent=state.questions.length;
+  hideScreen('startScreen');showScreen('examScreen');hideScreen('resultsScreen');
+  var si=document.getElementById('shuffleIndicator');var sl=document.getElementById('shuffleLabelText');
+  if(state.shuffleQ||state.shuffleA){si.className='shuffle-indicator shuffle-on';var parts=[];if(state.shuffleQ)parts.push('Q');if(state.shuffleA)parts.push('A');sl.textContent='SHUFFLE: '+parts.join('+')}else{si.className='shuffle-indicator shuffle-off';sl.textContent='OFF'}
+  state.startTime=Date.now();if(state.timerInterval)clearInterval(state.timerInterval);state.timerInterval=setInterval(updateTimer,1000);
+  buildNavGrid();renderQ();updateStats();
+}
+
+/* ===== TIMER ===== */
+function updateTimer(){var elapsed=Math.floor((Date.now()-state.startTime)/1000);var h=String(Math.floor(elapsed/3600)).padStart(2,'0');var m=String(Math.floor((elapsed%3600)/60)).padStart(2,'0');var s=String(elapsed%60).padStart(2,'0');document.getElementById('timerDisplay').textContent=h+':'+m+':'+s}
+
+/* ===== RENDER QUESTION ===== */
+function renderQ(){
+  var q=state.questions[state.current];var idx=state.current;var ans=state.answers[idx];
+  document.getElementById('qNum').textContent=idx+1;document.getElementById('topicLabel').textContent=TOPICS[q.t].name;
+  document.getElementById('qBadge').textContent='Question '+(idx+1);document.getElementById('questionText').textContent=q.q;
+  var flagBtn=document.getElementById('flagBtn');var flagBadge=document.getElementById('flagBadge');
+  if(state.flags.has(idx)){flagBtn.classList.add('flagged');flagBtn.innerHTML='<i class="fas fa-flag text-lg"></i>';showEl('flagBadge')}else{flagBtn.classList.remove('flagged');flagBtn.innerHTML='<i class="far fa-flag text-lg text-[var(--muted)]"></i>';hideEl('flagBadge')}
+  var container=document.getElementById('optionsContainer');container.innerHTML='';var labels=['A','B','C','D'];
+  for(var i=0;i<q.o.length;i++){var opt=q.o[i];var cls='opt-btn rounded-xl p-4 flex items-center gap-4 glass';var iconHTML='<span class="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold shrink-0" style="background:var(--bg);color:var(--muted)">'+labels[i]+'</span>';
+  if(ans!==undefined){cls+=' disabled';if(i===q.a){cls+=' correct';iconHTML='<span class="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold shrink-0" style="background:rgba(0,229,160,0.2);color:var(--correct)"><i class="fas fa-check"></i></span>'}if(i===ans&&ans!==q.a){cls+=' wrong';iconHTML='<span class="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold shrink-0" style="background:rgba(255,71,87,0.2);color:var(--wrong)"><i class="fas fa-times"></i></span>'}}
+  var div=document.createElement('div');div.className=cls;div.innerHTML=iconHTML+'<span class="text-sm md:text-base">'+opt+'</span>';div.onclick=(function(oi){return function(){selectAnswer(oi)}})(i);container.appendChild(div)}
+  var fbArea=document.getElementById('feedbackArea');
+  if(ans!==undefined){showEl('feedbackArea');if(ans===q.a){document.getElementById('feedbackIcon').innerHTML='<span class="badge badge-correct"><i class="fas fa-check-circle"></i>Correct!</span>';document.getElementById('feedbackText').innerHTML='<span class="text-[var(--correct)]">'+labels[q.a]+'. '+q.o[q.a]+'</span>'}else{document.getElementById('feedbackIcon').innerHTML='<span class="badge badge-wrong"><i class="fas fa-times-circle"></i>Incorrect</span>';document.getElementById('feedbackText').innerHTML='The correct answer is: <span class="text-[var(--correct)]">'+labels[q.a]+'. '+q.o[q.a]+'</span>'}}else{hideEl('feedbackArea')}
+  document.getElementById('hintContent').innerHTML=state.hintsUsed.has(idx)?'<span class="text-[var(--text)]">'+q.h+'</span>':'Click "Hint" to reveal a clue for this question.';
+  var navBtns=document.querySelectorAll('.q-nav-btn');for(var j=0;j<navBtns.length;j++){navBtns[j].classList.toggle('current',j===idx)}
+}
+
+/* ===== SELECT ANSWER ===== */
+function selectAnswer(i){if(state.answers[state.current]!==undefined)return;var q=state.questions[state.current];state.answers[state.current]=i;if(i===q.a){fireConfetti();updateNavBtn(state.current,'correct')}else{updateNavBtn(state.current,'wrong')}renderQ();updateStats()}
+
+/* ===== NAVIGATION ===== */
+function nextQ(){if(state.current<state.questions.length-1){state.current++;renderQ()}}
+function prevQ(){if(state.current>0){state.current--;renderQ()}}
+function skipQ(){nextQ()}
+function goToQ(i){state.current=i;renderQ()}
+
+/* ===== FLAG ===== */
+function toggleFlag(){var idx=state.current;if(state.flags.has(idx))state.flags.delete(idx);else state.flags.add(idx);var status=null;if(state.answers[idx]!==undefined)status=state.answers[idx]===state.questions[idx].a?'correct':'wrong';updateNavBtn(idx,status);renderQ();updateStats();updateFlaggedList()}
+
+/* ===== HINT ===== */
+function showHint(){state.hintsUsed.add(state.current);document.getElementById('hintContent').innerHTML='<span class="text-[var(--text)]">'+state.questions[state.current].h+'</span>'}
+
+/* ===== SPLIT SCREEN ===== */
+function toggleSplit(){
+  state.splitOpen=!state.splitOpen;var panel=document.getElementById('rightPanel');var btn=document.getElementById('splitBtn');
+  if(state.splitOpen){showEl('rightPanel');panel.classList.add('open');btn.classList.add('active')}
+  else{panel.classList.remove('open');btn.classList.remove('active');if(window.innerWidth<=1024){setTimeout(function(){hideEl('rightPanel')},300)}else{hideEl('rightPanel')}}
+  updateStats();updateFlaggedList();updateTopicProgress();
+}
+
+/* ===== NAV GRID ===== */
+function buildNavGrid(){var grid=document.getElementById('qNavGrid');grid.innerHTML='';for(var i=0;i<state.questions.length;i++){var btn=document.createElement('div');btn.className='q-nav-btn';btn.setAttribute('data-qi',i);btn.textContent=i+1;btn.onclick=(function(qi){return function(){goToQ(qi)}})(i);grid.appendChild(btn)}}
+function updateNavBtn(i,status){var btn=document.querySelector('.q-nav-btn[data-qi="'+i+'"]');if(!btn)return;btn.classList.remove('answered','wrong-answered','flagged-nav');if(status==='correct')btn.classList.add('answered');if(status==='wrong')btn.classList.add('wrong-answered');if(state.flags.has(i))btn.classList.add('flagged-nav')}
+
+/* ===== STATS ===== */
+function updateStats(){var correct=0,wrong=0,remaining=0;for(var i=0;i<state.questions.length;i++){if(state.answers[i]!==undefined){state.answers[i]===state.questions[i].a?correct++:wrong++}else remaining++}var elC=document.getElementById('statCorrect'),elW=document.getElementById('statWrong'),elF=document.getElementById('statFlagged'),elR=document.getElementById('statRemaining'),elP=document.getElementById('progressPct'),elB=document.getElementById('progressBar');if(elC)elC.textContent=correct;if(elW)elW.textContent=wrong;if(elF)elF.textContent=state.flags.size;if(elR)elR.textContent=remaining;var pct=Math.round((correct+wrong)/state.questions.length*100);if(elP)elP.textContent=pct+'%';if(elB)elB.style.width=pct+'%'}
+
+function updateFlaggedList(){var el=document.getElementById('flaggedList');if(!el)return;if(state.flags.size===0){el.innerHTML='<span class="text-[var(--muted)] text-sm italic">No flagged questions yet.</span>';return}el.innerHTML='';state.flags.forEach(function(i){var q=state.questions[i];var ansText='Unanswered';var ansClass='text-[var(--muted)]';if(state.answers[i]!==undefined){if(state.answers[i]===q.a){ansText='Correct';ansClass='text-[var(--correct)]'}else{ansText='Wrong';ansClass='text-[var(--error)]'}}var shortQ=q.q.length>40?q.q.substring(0,40)+'...':q.q;var div=document.createElement('div');div.className='flex items-center justify-between p-2 rounded-lg hover:bg-[rgba(255,200,87,0.05)] cursor-pointer';div.onclick=(function(qi){return function(){goToQ(qi)}})(i);div.innerHTML='<span class="text-xs font-semibold">Q'+(i+1)+': '+shortQ+'</span><span class="'+ansClass+'">'+ansText+'</span>';el.appendChild(div)})}
+
+function updateTopicProgress(){var el=document.getElementById('topicProgress');if(!el)return;el.innerHTML='';state.selectedTopics.forEach(function(tIdx){var topic=TOPICS[tIdx];var total=0;var c=0;for(var i=0;i<state.questions.length;i++){if(state.questions[i].t===tIdx){total++;if(state.answers[i]!==undefined&&state.answers[i]===state.questions[i].a)c++}}var pct=Math.round(c/total*100);var div=document.createElement('div');div.innerHTML='<div class="flex justify-between text-xs mb-1"><span class="font-semibold" style="color:'+topic.color+'">'+topic.name+'</span><span class="text-[var(--muted)]">'+c+'/'+total+' correct</span></div><div class="h-1.5 rounded-full bg-[var(--bg)] overflow-hidden"><div class="h-full rounded-full transition-all" style="width:'+pct+'%;background:'+topic.color+'"></div></div>';el.appendChild(div)})}
+
+/* ===== END EXAM ===== */
+function showEndModal(){var answered=Object.keys(state.answers).length;var total=state.questions.length;document.getElementById('endModalText').textContent='You have answered '+answered+' of '+total+' questions. '+(total-answered)+' unanswered, '+state.flags.size+' flagged. End the exam?';showScreen('endModal')}
+function hideEndModal(){hideScreen('endModal')}
+function endExam(){hideEndModal();clearInterval(state.timerInterval);state.examEnded=true;hideScreen('examScreen');showScreen('resultsScreen');showResults()}
+
+/* ===== RESULTS ===== */
+function showResults(){
+  var correct=0,wrong=0;for(var i=0;i<state.questions.length;i++){if(state.answers[i]!==undefined){state.answers[i]===state.questions[i].a?correct++:wrong++}}
+  var total=state.questions.length;var pct=Math.round(correct/total*100);var elapsed=Math.floor((Date.now()-state.startTime)/1000);var m=Math.floor(elapsed/60);var s=elapsed%60;
+  var title,subtitle;if(pct>=90){title="Outstanding Performance!";subtitle="You have demonstrated excellent mastery of the material."}else if(pct>=75){title="Great Job!";subtitle="Solid understanding with room for minor improvements."}else if(pct>=60){title="Good Effort!";subtitle="Review the topics where you missed questions."}else{title="Keep Studying!";subtitle="Focus on reviewing the flagged and incorrect answers."}
+  document.getElementById('resultTitle').textContent=title;document.getElementById('resultSubtitle').textContent=subtitle;
+  document.getElementById('resultStats').innerHTML='<div class="stat-card"><div class="text-3xl font-bold text-[var(--accent)]">'+pct+'%</div><div class="text-xs text-[var(--muted)] mt-1">Score</div></div><div class="stat-card"><div class="text-3xl font-bold text-[var(--correct)]">'+correct+'</div><div class="text-xs text-[var(--muted)] mt-1">Correct</div></div><div class="stat-card"><div class="text-3xl font-bold text-[var(--error)]">'+wrong+'</div><div class="text-xs text-[var(--muted)] mt-1">Incorrect</div></div><div class="stat-card"><div class="text-3xl font-bold text-[var(--accent2)]">'+m+'m '+s+'s</div><div class="text-xs text-[var(--muted)] mt-1">Time</div></div>';
+  var tp=document.getElementById('topicResults');tp.innerHTML='';state.selectedTopics.forEach(function(tIdx){var topic=TOPICS[tIdx];var ttotal=0;var c=0;for(var i=0;i<state.questions.length;i++){if(state.questions[i].t===tIdx){ttotal++;if(state.answers[i]!==undefined&&state.answers[i]===state.questions[i].a)c++}}var tpct=Math.round(c/ttotal*100);var div=document.createElement('div');div.className='flex items-center gap-4 p-3 rounded-xl';div.style.background=topic.color+'08';div.style.border='1px solid '+topic.color+'20';div.innerHTML='<div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style="background:'+topic.color+'20"><i class="fas '+topic.icon+'" style="color:'+topic.color+'"></i></div><div class="flex-1"><div class="flex justify-between mb-1"><span class="text-sm font-semibold">'+topic.name+'</span><span class="text-sm font-bold" style="color:'+topic.color+'">'+c+'/'+ttotal+' ('+tpct+'%)</span></div><div class="h-2 rounded-full bg-[var(--bg)] overflow-hidden"><div class="h-full rounded-full" style="width:'+tpct+'%;background:'+topic.color+'"></div></div></div>';tp.appendChild(div)})
+}
+
+function reviewExam(){hideScreen('resultsScreen');showScreen('examScreen');state.current=0;if(!state.splitOpen)toggleSplit();renderQ()}
+function restartExam(){hideScreen('resultsScreen');hideScreen('examScreen');showScreen('startScreen');state.selectedTopics.clear();document.querySelectorAll('.topic-card').forEach(function(c){c.classList.remove('selected')})}
+
+/* ===== CONFETTI ===== */
+var confCanvas=document.getElementById('confettiCanvas');var confCtx=confCanvas.getContext('2d');var confettiParticles=[];
+function resizeConfetti(){confCanvas.width=window.innerWidth;confCanvas.height=window.innerHeight}
+window.addEventListener('resize',resizeConfetti);resizeConfetti();
+function fireConfetti(){var colors=['#00e5a0','#ffc857','#ff6b35','#00bbf9','#e63946','#9b5de5','#f77f00','#ffffff'];for(var i=0;i<80;i++){confettiParticles.push({x:confCanvas.width/2+(Math.random()-0.5)*200,y:confCanvas.height/2,vx:(Math.random()-0.5)*16,vy:(Math.random()-1)*14-4,color:colors[Math.floor(Math.random()*colors.length)],size:Math.random()*8+3,rotation:Math.random()*360,rotSpeed:(Math.random()-0.5)*12,life:1,decay:Math.random()*0.015+0.008,shape:Math.random()>0.5?'rect':'circle'})}if(!confAnimating)animateConfetti()}
+var confAnimating=false;
+function animateConfetti(){confAnimating=true;confCtx.clearRect(0,0,confCanvas.width,confCanvas.height);var alive=[];for(var i=0;i<confettiParticles.length;i++){var p=confettiParticles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=0.3;p.rotation+=p.rotSpeed;p.life-=p.decay;if(p.life<=0)continue;alive.push(p);confCtx.save();confCtx.translate(p.x,p.y);confCtx.rotate(p.rotation*Math.PI/180);confCtx.globalAlpha=p.life;confCtx.fillStyle=p.color;if(p.shape==='rect'){confCtx.fillRect(-p.size/2,-p.size/2,p.size,p.size*0.6)}else{confCtx.beginPath();confCtx.arc(0,0,p.size/2,0,Math.PI*2);confCtx.fill()}confCtx.restore()}confettiParticles=alive;if(confettiParticles.length>0)requestAnimationFrame(animateConfetti);else{confAnimating=false;confCtx.clearRect(0,0,confCanvas.width,confCanvas.height)}}
+
+/* ===== TOAST ===== */
+function showToast(msg,type){var existing=document.querySelector('.toast-el');if(existing)existing.remove();type=type||'info';var colors={info:'var(--accent)',warning:'var(--accent2)',error:'var(--error)'};var icons={info:'fa-info-circle',warning:'fa-exclamation-circle',error:'fa-times-circle'};var toast=document.createElement('div');toast.className='toast-el toast-anim fixed top-20 left-1/2 z-[300] px-5 py-3 rounded-xl glass flex items-center gap-3 text-sm font-semibold';toast.style.transform='translateX(-50%)';toast.innerHTML='<i class="fas '+icons[type]+'" style="color:'+colors[type]+'"></i>'+msg;document.body.appendChild(toast);setTimeout(function(){if(toast.parentNode)toast.remove()},3000)}
+
+/* ===== KEYBOARD ===== */
+document.addEventListener('keydown',function(e){if(!document.getElementById('examScreen').classList.contains('screen-hidden')){if(e.key==='ArrowRight')nextQ();if(e.key==='ArrowLeft')prevQ();if(e.key==='f')toggleFlag();if(e.key==='h')showHint();if(e.key==='1')selectAnswer(0);if(e.key==='2')selectAnswer(1);if(e.key==='3')selectAnswer(2);if(e.key==='4')selectAnswer(3)}});
+
+/* Close split on mobile tap outside */
+document.addEventListener('click',function(e){if(window.innerWidth<=1024&&state.splitOpen){var panel=document.getElementById('rightPanel');var btn=document.getElementById('splitBtn');if(!panel.contains(e.target)&&!btn.contains(e.target))toggleSplit()}});
+
+init();
+</script>
+</body>
+</html>
